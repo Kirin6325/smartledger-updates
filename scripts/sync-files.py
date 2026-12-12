@@ -13,6 +13,8 @@ class Direct(HTTPRedirectHandler):
 
 base = "https://gitee.com/api/v5/repos/gsn6325/smartledger-updates/contents/"
 opener = build_opener(Direct())
+with opener.open(base.rstrip("/").rsplit("/",1)[0],timeout=20) as resp:
+    default=json.load(resp).get("default_branch")
 for name in ("README.md","LICENSE","updates/latest.slu"):
     local=Path(name)
     if not local.is_file():
@@ -31,11 +33,23 @@ for name in ("README.md","LICENSE","updates/latest.slu"):
         fields["sha"]=old["sha"]
     except HTTPError as exc:
         if exc.code!=404: raise SystemExit("Gitee read failed HTTP "+str(exc.code))
+    if not default and name=="README.md":
+        fields.pop("branch")
     req=Request(url,data=json.dumps(fields).encode(),method="PUT" if "sha" in fields else "POST",
                 headers={"Content-Type":"application/json"})
     try:
         with opener.open(req,timeout=25) as resp:
             result=json.load(resp)
     except HTTPError as e:
+        message=json.loads(e.read()).get("message","").replace(os.environ["GITEE_TOKEN"],"***")
+        print("Gitee response:",message[:140])
         raise SystemExit("Gitee contents write failed for "+name+" HTTP "+str(e.code)) from None
     print("Synced",name,hashlib.sha256(data).hexdigest())
+    if not default:
+        with opener.open(base.rstrip("/").rsplit("/",1)[0],timeout=20) as resp:
+            default=json.load(resp).get("default_branch")
+        if default and default!="main":
+            req=Request(base.rstrip("/").rsplit("/",1)[0]+"/branches",data=json.dumps(dict(
+                access_token=os.environ["GITEE_TOKEN"],refs=default,branch_name="main")).encode(),
+                headers={"Content-Type":"application/json"})
+            with opener.open(req,timeout=25) as resp: json.load(resp)
