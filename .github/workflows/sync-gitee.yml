@@ -32,16 +32,16 @@ jobs:
           persist-credentials: false
       - name: Ensure the dedicated Gitee repository exists
         env:
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_TOKEN: ${{ secrets.GSN }}
         run: python3 scripts/ensure-mirror.py
       - name: Sync public files
         env:
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_TOKEN: ${{ secrets.GSN }}
         run: python3 scripts/sync-files.py
       - name: Sync release APK and checksum
         if: github.event_name != 'push' || hashFiles('updates/latest.slu') != ''
         env:
-          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          GITEE_TOKEN: ${{ secrets.GSN }}
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: python3 scripts/sync-gitee-release.py
