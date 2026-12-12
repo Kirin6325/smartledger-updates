@@ -24,6 +24,7 @@ for name in ("README.md","LICENSE","updates/latest.slu"):
     try:
         with opener.open(url+"?ref=main",timeout=20) as resp:
             old=json.load(resp)
+        if old == []: raise HTTPError(url,404,'empty',None,None)
         if base64.b64decode(old['content'])==data:
             print("Current:",name)
             continue
